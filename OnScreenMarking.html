@@ -1,0 +1,1295 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Examination Marking System</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background: #f7fafc;
+            min-height: 100vh;
+            color: #333;
+        }
+
+        .header {
+            background: rgba(255, 255, 255, 0.95);
+            backdrop-filter: blur(10px);
+            padding: 1rem 2rem;
+            box-shadow: 0 2px 20px rgba(0, 0, 0, 0.1);
+            position: sticky;
+            top: 0;
+            z-index: 100;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 1rem;
+        }
+
+        .header h1 {
+            color: #4a5568;
+            font-weight: 700;
+            font-size: 1.8rem;
+            margin: 0;
+        }
+
+        .header-controls { display: flex; align-items: center; gap: 0.5rem; }
+
+        .container {
+            padding: 2rem;
+            max-width: 1400px;
+            margin: 0 auto;
+        }
+
+        .pages-grid {
+            display: flex;
+            flex-direction: column;
+            gap: 2rem;
+            align-items: center;
+        }
+
+        .page-wrapper {
+            background: white;
+            border-radius: 16px;
+            box-shadow: 0 10px 40px rgba(0, 0, 0, 0.15);
+            padding: 1rem;
+            transition: transform 0.3s ease, box-shadow 0.3s ease;
+            max-width: 900px;
+            width: 100%;
+        }
+
+        .page-wrapper:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.2);
+        }
+
+        .page-header {
+            text-align: center;
+            margin-bottom: 0.5rem;
+            font-weight: 600;
+            color: #4a5568;
+            font-size: 1.1rem;
+        }
+
+        .page-canvas {
+            width: 100%;
+            height: 1000px;
+            border: 2px solid #e2e8f0;
+            border-radius: 12px;
+            cursor: crosshair;
+            background: linear-gradient(45deg, #f8f9fa 25%, transparent 25%), 
+                        linear-gradient(-45deg, #f8f9fa 25%, transparent 25%);
+            background-size: 20px 20px;
+            background-position: 0 0, 10px 10px;
+            transition: border-color 0.3s ease;
+        }
+
+        .page-canvas:hover {
+            border-color: #667eea;
+        }
+
+        /* Modal Styles */
+        .modal-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.6);
+            backdrop-filter: blur(5px);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            z-index: 1000;
+            opacity: 0;
+            visibility: hidden;
+            transition: all 0.3s ease;
+        }
+
+        .modal-overlay.active {
+            opacity: 1;
+            visibility: visible;
+        }
+
+        .modal {
+    font-size: 0.9rem;
+            background: white;
+            border-radius: 20px;
+            box-shadow: 0 25px 80px rgba(0, 0, 0, 0.3);
+            padding: 0.5rem;
+            width: 95%;
+            max-width: 420px;
+            max-height: 90vh;
+            overflow-y: auto;
+            transform: translateY(-50px) scale(0.9);
+            transition: transform 0.3s ease;
+        }
+
+        .modal-overlay.active .modal {
+    font-size: 0.9rem;
+            transform: translateY(0) scale(1);
+        }
+
+        .modal-header {
+            text-align: center;
+            margin-bottom: 1.5rem;
+            font-size: 1.5rem;
+            font-weight: 700;
+            color: #4a5568;
+            padding: 0 0.5rem;
+        }
+
+        .modal-content {
+            display: flex;
+            flex-direction: column;
+            gap: 1rem;
+        }
+
+        .left-section {
+            width: 100%;
+        }
+
+        .right-section {
+            width: 100%;
+        }
+
+        .question-selector {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 1rem;
+            margin-bottom: 0.5rem;
+            padding: 0.5rem;
+            background: #f7fafc;
+            border-radius: 12px;
+        }
+
+        .question-label {
+            font-size: 1rem;
+            font-weight: 600;
+            color: #4a5568;
+        }
+
+        .question-display {
+            font-size: 1.1rem;
+            font-weight: 700;
+            color: #2d3748;
+            min-width: 60px;
+            text-align: center;
+            background: white;
+            padding: 0.5rem;
+            border-radius: 8px;
+            border: 2px solid #e2e8f0;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+
+        .question-display:hover {
+            background: #f0f8ff;
+            border-color: #667eea;
+            transform: scale(1.05);
+        }
+
+        .nav-arrows {
+            display: flex;
+            flex-direction: column;
+            gap: 0.2rem;
+        }
+
+        .arrow-btn {
+            width: 24px;
+            height: 16px;
+            border: none;
+            background: #667eea;
+            color: white;
+            border-radius: 4px;
+            cursor: pointer;
+            transition: background 0.2s ease;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 10px;
+        }
+
+        .arrow-btn:hover {
+            background: #5a67d8;
+            transform: scale(1.1);
+        }
+
+        .arrow-btn.up {
+            transform-origin: center;
+        }
+
+        .arrow-btn.down {
+            transform-origin: center;
+        }
+
+        .marks-display {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 1rem;
+            margin-bottom: 0.5rem;
+        }
+
+        .marks-label {
+            font-size: 1rem;
+            font-weight: 600;
+            color: #4a5568;
+        }
+
+        .marks-input {
+            background: white;
+            border: 2px solid #e2e8f0;
+            border-radius: 8px;
+            padding: 0.5rem;
+            font-size: 1.2rem;
+            font-weight: 700;
+            text-align: center;
+            min-width: 60px;
+        
+    height: 36px;
+    display: flex;
+    align-items: center;
+}
+
+        .max-marks {
+            color: #718096;
+            font-size: 1rem;
+            font-weight: 600;
+        }
+
+        .section-divider { height: 1px; background: linear-gradient(to right, transparent, #e2e8f0, transparent); margin: 0.5rem 0;
+        }
+
+        .number-pad {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 0.4rem;
+            margin-bottom: 0.5rem;
+            justify-items: center;
+        }
+
+        .number-btn {
+            width: 50px;
+            height: 50px;
+            border: none;
+            border-radius: 8px;
+            font-size: 1.1rem;
+            font-weight: 700;
+            cursor: pointer;
+            transition: all 0.15s ease;
+            background: linear-gradient(145deg, #667eea, #5a67d8);
+            color: white;
+            box-shadow: 0 4px 8px rgba(102, 126, 234, 0.3), 
+                        inset 0 1px 2px rgba(255, 255, 255, 0.2);
+        }
+
+        .number-btn:hover:not(:disabled) {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 12px rgba(102, 126, 234, 0.4), 
+                        inset 0 1px 2px rgba(255, 255, 255, 0.2);
+        }
+
+        .number-btn:active:not(:disabled) {
+            transform: translateY(0px);
+            box-shadow: 0 2px 4px rgba(102, 126, 234, 0.3), 
+                        inset 0 1px 2px rgba(0, 0, 0, 0.1);
+        }
+
+        .number-btn:disabled {
+            background: linear-gradient(145deg, #cbd5e0, #a0aec0);
+            color: #718096;
+            cursor: not-allowed;
+            box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+        }
+
+        .number-btn.clear-btn {
+            background: linear-gradient(145deg, #f56565, #e53e3e);
+            box-shadow: 0 4px 8px rgba(245, 101, 101, 0.3), 
+                        inset 0 1px 2px rgba(255, 255, 255, 0.2);
+        }
+
+        .number-btn.clear-btn:hover:not(:disabled) {
+            box-shadow: 0 6px 12px rgba(245, 101, 101, 0.4), 
+                        inset 0 1px 2px rgba(255, 255, 255, 0.2);
+        }
+
+        .modal-actions {
+            display: flex;
+            gap: 1rem;
+            justify-content: center;
+        }
+
+        .action-btn {
+            padding: 0.75rem 1.5rem;
+            border: none;
+            border-radius: 12px;
+            font-size: 1rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: background 0.2s ease;
+        }
+
+        .btn-cancel {
+            background: #e2e8f0;
+            color: #4a5568;
+        }
+
+        .btn-cancel:hover {
+            background: #cbd5e0;
+        }
+
+        .btn-ok {
+            background: #48bb78;
+            color: white;
+        }
+
+        .btn-ok:hover {
+            background: #38a169;
+        }
+
+        .btn-reset {
+            background: #f56565;
+            color: white;
+        }
+
+        .btn-reset:hover {
+            background: #e53e3e;
+        }
+
+        /* Responsive Design */
+        @media (max-width: 768px) {
+            .container {
+                padding: 1rem;
+            }
+            
+            .pages-grid {
+                flex-direction: column;
+                gap: 1rem;
+            }
+            
+            .modal {
+    font-size: 0.9rem;
+                margin: 0.5rem;
+                padding: 0.5rem;
+                max-width: 95vw;
+            }
+            
+            .number-pad {
+                gap: 0.5rem;
+            }
+            
+            .number-btn {
+                width: 45px;
+                height: 45px;
+                font-size: 1rem;
+            }
+        }
+
+        /* Print Styles */
+        @media print {
+            @page { size: A4 portrait; margin: 10mm; }
+            body { background: white !important; }
+            .header, #saveBtn, #loadBtn, #printBtn, #loadFile, .modal-overlay, .page-header { display: none !important; }
+            .container { padding: 0 !important; margin: 0 !important; }
+            .pages-grid { gap: 0 !important; }
+            .page-wrapper {
+                box-shadow: none !important;
+                border-radius: 0 !important;
+                border: 0 !important;
+                padding: 0 !important;
+                margin: 0 !important;
+                max-width: initial !important;
+                width: auto !important;
+                break-inside: avoid !important;
+                page-break-inside: avoid !important;
+                break-after: page !important;
+                page-break-after: always !important;
+            }
+            .page-wrapper:last-child {
+                break-after: auto !important;
+                page-break-after: auto !important;
+            }
+            .page-canvas {
+                width: 100% !important;
+                height: auto !important;
+                border: 1px solid #ddd !important;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="header">
+        <h1>📝 Examination Marking System</h1>
+        <div class="header-controls">
+            <button id="saveBtn" style="padding:0.5rem 1rem; border:none; background:#48bb78; color:white; border-radius:6px; cursor:pointer;">Save</button>
+            <button id="loadBtn" style="padding:0.5rem 1rem; border:none; background:#4299e1; color:white; border-radius:6px; cursor:pointer;">Load</button>
+            <button id="printBtn" style="padding:0.5rem 1rem; border:none; background:#805ad5; color:white; border-radius:6px; cursor:pointer;">Print</button>
+            <input type="file" id="loadFile" accept="application/json" style="display:none;">
+        </div>
+    </div>
+
+    <div class="container">
+        <div class="pages-grid" id="pagesGrid">
+            <!-- Pages will be dynamically generated -->
+        
+
+
+    </div>
+
+    <!-- Modal for marks entry -->
+    <div class="modal-overlay" id="modalOverlay">
+        <div class="modal">
+            <div class="modal-header">Enter Marks</div>
+            
+            <div class="modal-content">
+                <div class="left-section">
+                    <div class="question-selector" style="flex-wrap: wrap; justify-content: space-between; gap:0.5rem;">
+  <div style="display:flex; align-items:center; gap:0.5rem; flex:1; min-width:140px;">
+                        <span class="question-label">Question:</span>
+                        <div class="question-display" id="questionDisplay">1-A</div>
+                        <div class="nav-arrows">
+                            <button class="arrow-btn up" id="questionUp">▲</button>
+                            <button class="arrow-btn down" id="questionDown">▼</button>
+                        </div>
+                        </div>
+  <div style="display:flex; align-items:center; gap:0.5rem; flex:1; min-width:120px;">
+    <span class="marks-label">Marks:</span>
+                        <div class="marks-input" id="marksInput">0</div>
+                        <span class="max-marks" id="maxMarks">/ 2</span>
+  </div>
+                    </div>
+                </div>
+
+                <div class="section-divider"></div>
+
+                <div class="right-section">
+                    <div class="number-pad">
+                        <button class="number-btn" data-value="1">1</button>
+                        <button class="number-btn" data-value="2">2</button>
+                        <button class="number-btn" data-value="3">3</button>
+                        <button class="number-btn" data-value="4">4</button>
+                        <button class="number-btn" data-value="5">5</button>
+                        <button class="number-btn" data-value="6">6</button>
+                        <button class="number-btn" data-value="7">7</button>
+                        <button class="number-btn" data-value="8">8</button>
+                        <button class="number-btn" data-value="9">9</button>
+                        <button class="number-btn" data-value="0">0</button>
+                        <button class="number-btn" data-value=".5">.5</button>
+                        <button class="number-btn clear-btn" data-value="back">⌫</button>
+                    </div>
+
+                    <div class="modal-actions">
+                        <button class="action-btn btn-cancel" id="cancelBtn">Cancel</button>
+                        <button class="action-btn btn-reset" id="resetBtn">Reset</button>
+                        <button class="action-btn btn-ok" id="okBtn">OK</button>
+                    </div>
+                </div>
+            </div>
+        
+
+
+    </div>
+
+    <script>
+const NUM_PAGES = 16;
+let currentQuestionIndex = 0;
+let currentMarks = "";
+let clickPosition = {x:0, y:0};
+let currentCanvas = null;
+let currentContext = null;
+        // Global variables for drag functionality
+        let isDragging = false;
+        let dragElement = null;
+        let dragOffset = { x: 0, y: 0 };
+        // Global variables for resize and edit functionality
+        let isResizing = false;
+        let resizeElement = null;
+        let resizeStart = { x: 0, y: 0, fontSize: 0 };
+        let editingAnnotation = null;
+        let didDragOrResize = false;
+        let annotations = new Map(); // Store annotations for each canvas
+
+        // Configuration - sorted by numeric value
+        const QUESTIONS = {
+            "1-A": 2, "1-B": 2, "1-C": 2, "2": 5, "3": 5, 
+            "4": 5, "5-A": 2, "5-B": 2, "6": 10, "7": 12, "8": 15
+        };
+        
+        // Sort questions by numeric order, then optional suffix (A, B, C)
+        const questionKeys = Object.keys(QUESTIONS).sort((a, b) => {
+            const parse = (key) => {
+                const match = key.match(/^(\d+)(?:-([A-Za-z]+))?$/);
+                return {
+                    num: match ? parseInt(match[1], 10) : Number.MAX_SAFE_INTEGER,
+                    suffix: match && match[2] ? match[2] : ''
+                };
+            };
+            const pa = parse(a);
+            const pb = parse(b);
+            if (pa.num !== pb.num) return pa.num - pb.num;
+            if (pa.suffix === '' && pb.suffix !== '') return -1;
+            if (pa.suffix !== '' && pb.suffix === '') return 1;
+            return pa.suffix.localeCompare(pb.suffix);
+        });
+
+        // Initialize the application
+        function init() {
+            generatePages();
+            setupEventListeners();
+            updateQuestionDisplay();
+        }
+
+        // Generate pages with canvases
+        function generatePages() {
+            const grid = document.getElementById('pagesGrid');
+            
+            for (let i = 1; i <= NUM_PAGES; i++) {
+                const pageWrapper = document.createElement('div');
+                pageWrapper.className = 'page-wrapper';
+                
+                const pageHeader = document.createElement('div');
+                pageHeader.className = 'page-header';
+                pageHeader.textContent = `Page ${i}`;
+                
+                const canvas = document.createElement('canvas');
+                canvas.className = 'page-canvas';
+                canvas.id = `page-${i}`;
+                canvas.width = 900;
+                canvas.height = 1000;
+                
+                // Add background pattern
+                const ctx = canvas.getContext('2d');
+                drawBackground(ctx, canvas.width, canvas.height);
+                
+                // Add event listeners
+                canvas.addEventListener('click', handleCanvasClick);
+                canvas.addEventListener('dblclick', handleCanvasDoubleClick);
+                
+                pageWrapper.appendChild(pageHeader);
+                pageWrapper.appendChild(canvas);
+                grid.appendChild(pageWrapper);
+            }
+        }
+
+        // Draw background pattern on canvas
+        function drawBackground(ctx, width, height) {
+            ctx.fillStyle = '#ffffff';
+            ctx.fillRect(0, 0, width, height);
+            
+            // Add lined paper effect
+            ctx.strokeStyle = '#e6f3ff';
+            ctx.lineWidth = 1;
+            
+            for (let i = 0; i < height; i += 25) {
+                ctx.beginPath();
+                ctx.moveTo(0, i);
+                ctx.lineTo(width, i);
+                ctx.stroke();
+            }
+            
+            // Add margin line
+            ctx.strokeStyle = '#ffcccc';
+            ctx.lineWidth = 2;
+            ctx.beginPath();
+            ctx.moveTo(40, 0);
+            ctx.lineTo(40, height);
+            ctx.stroke();
+        }
+
+        // Handle canvas click events
+        function handleCanvasClick(event) {
+            // Prevent modal if a drag/resize just happened
+            if (didDragOrResize) {
+                didDragOrResize = false;
+                return;
+            }
+
+            const rect = event.target.getBoundingClientRect();
+            clickPosition.x = (event.clientX - rect.left) * (event.target.width / rect.width);
+            clickPosition.y = (event.clientY - rect.top) * (event.target.height / rect.height);
+            
+            currentCanvas = event.target;
+            currentContext = currentCanvas.getContext('2d');
+
+            // If clicking an existing annotation, open modal pre-populated
+            const existingAnnotation = getAnnotationAtPosition(event.target, event.clientX, event.clientY);
+            if (existingAnnotation) {
+                editingAnnotation = existingAnnotation;
+                showModal();
+                return;
+            }
+
+            showModal();
+        }
+
+        // Handle canvas double click for annotation deletion
+        function handleCanvasDoubleClick(event) {
+            const annotation = getAnnotationAtPosition(event.target, event.clientX, event.clientY);
+            if (annotation) {
+                deleteAnnotation(annotation);
+                event.stopPropagation();
+            }
+        }
+
+        // Get annotation at specific position
+        function getAnnotationAtPosition(canvas, clientX, clientY) {
+            const canvasId = canvas.id;
+            if (!annotations.has(canvasId)) return null;
+
+            const rect = canvas.getBoundingClientRect();
+            const x = (clientX - rect.left) * (canvas.width / rect.width);
+            const y = (clientY - rect.top) * (canvas.height / rect.height);
+
+            const canvasAnnotations = annotations.get(canvasId);
+            for (let annotation of canvasAnnotations) {
+                if (x >= annotation.x - 5 && x <= annotation.x + annotation.width + 5 &&
+                    y >= annotation.y - annotation.height - 2 && y <= annotation.y + 8) {
+                    return annotation;
+                }
+            }
+            return null;
+        }
+
+        // Show modal
+        function showModal() {
+            document.getElementById('modalOverlay').classList.add('active');
+            if (editingAnnotation) {
+                const existingIndex = questionKeys.indexOf(editingAnnotation.question);
+                if (existingIndex >= 0) {
+                    currentQuestionIndex = existingIndex;
+                }
+                currentMarks = String(editingAnnotation.marks);
+                updateQuestionDisplay();
+                updateMarksDisplay();
+                updateNumberPadState(QUESTIONS[questionKeys[currentQuestionIndex]]);
+                updateActionButtonsState();
+            } else {
+                updateQuestionDisplay();
+                resetMarks();
+            }
+        }
+
+        // Hide modal
+        function hideModal() {
+            document.getElementById('modalOverlay').classList.remove('active');
+            editingAnnotation = null;
+        }
+
+        // Setup event listeners
+        function setupEventListeners() {
+            const modal = document.getElementById('modalOverlay');
+            const cancelBtn = document.getElementById('cancelBtn');
+            const resetBtn = document.getElementById('resetBtn');
+            const okBtn = document.getElementById('okBtn');
+            const questionUp = document.getElementById('questionUp');
+            const questionDown = document.getElementById('questionDown');
+            const questionDisplay = document.getElementById('questionDisplay');
+            const questionSelector = document.querySelector('.question-selector');
+            
+            // Modal close events
+            if (modal) {
+                modal.addEventListener('click', (e) => {
+                    if (e.target === modal) hideModal();
+                });
+            }
+            
+            if (cancelBtn) cancelBtn.addEventListener('click', hideModal);
+            if (resetBtn) resetBtn.addEventListener('click', resetMarks);
+            if (okBtn) okBtn.addEventListener('click', handleOkClick);
+            
+            // Question navigation
+            if (questionUp) {
+                questionUp.addEventListener('click', () => {
+                    changeQuestion(1);
+                    animateArrow('up');
+                });
+            }
+            
+            if (questionDown) {
+                questionDown.addEventListener('click', () => {
+                    changeQuestion(-1);
+                    animateArrow('down');
+                });
+            }
+            
+            // Number pad events
+            document.querySelectorAll('.number-btn').forEach(btn => {
+                btn.addEventListener('click', handleNumberPadClick);
+            });
+            
+            // Mouse wheel support for question selector
+            if (questionSelector) {
+                questionSelector.addEventListener('wheel', (e) => {
+                    e.preventDefault();
+                    const direction = e.deltaY > 0 ? 1 : -1;
+                    changeQuestion(direction);
+                    animateArrow(direction > 0 ? 'up' : 'down');
+                });
+            }
+            
+            // Question display hover effect
+            if (questionDisplay) {
+                questionDisplay.addEventListener('wheel', (e) => {
+                    e.preventDefault();
+                    const direction = e.deltaY > 0 ? 1 : -1;
+                    changeQuestion(direction);
+                    animateArrow(direction > 0 ? 'up' : 'down');
+                });
+            }
+            
+            // Canvas event listeners for annotations
+            setupCanvasAnnotationEvents();
+            
+            // Keyboard support
+            document.addEventListener('keydown', handleKeyPress);
+        }
+
+        // Animate arrow buttons
+        function animateArrow(direction) {
+            const arrow = direction === 'up'
+                ? document.getElementById('questionUp')
+                : document.getElementById('questionDown');
+            if (arrow) {
+                arrow.style.transform = 'scale(1.3)';
+                setTimeout(() => {
+                    arrow.style.transform = 'scale(1)';
+                }, 150);
+            }
+        }
+
+        // Setup canvas annotation event listeners
+        function setupCanvasAnnotationEvents() {
+            document.addEventListener('mousedown', handleMouseDown);
+            document.addEventListener('mousemove', handleMouseMove);
+            document.addEventListener('mouseup', handleMouseUp);
+        }
+
+        // Handle mouse down for dragging
+        function handleMouseDown(event) {
+            if (event.target.classList.contains('page-canvas')) {
+                const rect = event.target.getBoundingClientRect();
+                const cx = (event.clientX - rect.left) * (event.target.width / rect.width);
+                const cy = (event.clientY - rect.top) * (event.target.height / rect.height);
+                const annotation = getAnnotationAtPosition(event.target, event.clientX, event.clientY);
+                if (annotation) {
+                    if (isOnResizeHandle(annotation, cx, cy)) {
+                        isResizing = true;
+                        resizeElement = annotation;
+                        resizeStart.x = cx;
+                        resizeStart.y = cy;
+                        resizeStart.fontSize = annotation.fontSize || 18;
+                    } else {
+                        isDragging = true;
+                        dragElement = annotation;
+                        dragOffset.x = cx - annotation.x;
+                        dragOffset.y = cy - annotation.y;
+                    }
+                    event.preventDefault();
+                }
+            }
+        }
+
+        // Handle mouse move for dragging
+        function handleMouseMove(event) {
+            if (isDragging && dragElement) {
+                const canvas = document.getElementById(dragElement.canvasId);
+                if (canvas) {
+                    const rect = canvas.getBoundingClientRect();
+                    const newX = (event.clientX - rect.left) * (canvas.width / rect.width) - dragOffset.x;
+                    const newY = (event.clientY - rect.top) * (canvas.height / rect.height) - dragOffset.y;
+                    
+                    // Update annotation position
+                    dragElement.x = Math.max(0, Math.min(canvas.width - dragElement.width, newX));
+                    dragElement.y = Math.max(16, Math.min(canvas.height - 8, newY));
+                    
+                    // Redraw canvas
+                    redrawCanvas(canvas);
+                    didDragOrResize = true;
+                }
+            }
+            if (isResizing && resizeElement) {
+                const canvas = document.getElementById(resizeElement.canvasId);
+                if (canvas) {
+                    const rect = canvas.getBoundingClientRect();
+                    const cx = (event.clientX - rect.left) * (canvas.width / rect.width);
+                    const cy = (event.clientY - rect.top) * (canvas.height / rect.height);
+                    const delta = Math.max(cx - resizeStart.x, cy - resizeStart.y);
+                    const newFont = Math.max(12, Math.min(48, resizeStart.fontSize + delta * 0.05));
+                    resizeElement.fontSize = newFont;
+                    const ctx = canvas.getContext('2d');
+                    ctx.save();
+                    ctx.font = `bold ${Math.round(newFont)}px Inter, Arial, sans-serif`;
+                    const metrics = ctx.measureText(resizeElement.text);
+                    resizeElement.width = metrics.width;
+                    resizeElement.height = Math.ceil(newFont * 1.2);
+                    ctx.restore();
+                    redrawCanvas(canvas);
+                    didDragOrResize = true;
+                }
+            }
+        }
+
+        // Handle mouse up
+        function handleMouseUp() {
+            isDragging = false;
+            dragElement = null;
+            isResizing = false;
+            resizeElement = null;
+        }
+
+        // Delete annotation
+        function deleteAnnotation(annotation) {
+            const canvasId = annotation.canvasId;
+            if (annotations.has(canvasId)) {
+                const canvasAnnotations = annotations.get(canvasId);
+                const index = canvasAnnotations.indexOf(annotation);
+                if (index > -1) {
+                    canvasAnnotations.splice(index, 1);
+                    redrawCanvas(document.getElementById(canvasId));
+                }
+            }
+        }
+
+        // Redraw entire canvas
+        function redrawCanvas(canvas) {
+            const ctx = canvas.getContext('2d');
+            
+            // Clear canvas
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+            
+            // Redraw background
+            drawBackground(ctx, canvas.width, canvas.height);
+            
+            // Redraw all annotations for this canvas
+            const canvasId = canvas.id;
+            if (annotations.has(canvasId)) {
+                const canvasAnnotations = annotations.get(canvasId);
+                canvasAnnotations.forEach(annotation => {
+                    drawAnnotationObject(ctx, annotation);
+                });
+            }
+        }
+
+        // Handle number pad clicks
+        function handleNumberPadClick(event) {
+            const value = event.target.getAttribute('data-value');
+            
+            if (value === 'clear') {
+                resetMarks();
+            } else if (value === 'back') {
+                backspace();
+            } else {
+                appendToMarks(value);
+            }
+        }
+
+        // Handle keyboard input
+        function handleKeyPress(event) {
+            const modal = document.getElementById('modalOverlay');
+            if (!modal || !modal.classList.contains('active')) return;
+            
+            const key = event.key;
+            
+            if (key >= '0' && key <= '9') {
+                appendToMarks(key);
+            } else if (key === 'Backspace') {
+                event.preventDefault();
+                backspace();
+            } else if (key === 'Delete' || key === 'c' || key === 'C') {
+                resetMarks();
+            } else if (key === 'Enter') {
+                handleOkClick();
+            } else if (key === 'Escape') {
+                hideModal();
+            } else if (key === 'ArrowUp') {
+                changeQuestion(1);
+                animateArrow('up');
+            } else if (key === 'ArrowDown') {
+                changeQuestion(-1);
+                animateArrow('down');
+            }
+        }
+
+        // Change current question
+        function changeQuestion(direction) {
+            currentQuestionIndex += direction;
+            if (currentQuestionIndex < 0) currentQuestionIndex = questionKeys.length - 1;
+            if (currentQuestionIndex >= questionKeys.length) currentQuestionIndex = 0;
+            
+            updateQuestionDisplay();
+            resetMarks();
+        }
+
+        // Update question display and button states
+        function updateQuestionDisplay() {
+            const questionDisplay = document.getElementById('questionDisplay');
+            const maxMarksDisplay = document.getElementById('maxMarks');
+            
+            if (!questionDisplay || !maxMarksDisplay) return;
+            
+            const currentQuestion = questionKeys[currentQuestionIndex];
+            const maxMarks = QUESTIONS[currentQuestion];
+            
+            questionDisplay.textContent = currentQuestion;
+            maxMarksDisplay.textContent = `/ ${maxMarks}`;
+            
+            updateNumberPadState(getEffectiveMaxForCurrentQuestion());
+        }
+
+        // Sum total assigned marks for a question across all pages
+        function getAssignedTotalForQuestion(question, excludeAnnotation) {
+            let total = 0;
+            for (const [cid, annots] of annotations.entries()) {
+                for (const a of annots) {
+                    if (a.question === question && a !== excludeAnnotation) {
+                        const val = parseFloat(a.marks);
+                        if (!isNaN(val)) total += val;
+                    }
+                }
+            }
+            return total;
+        }
+
+        // Remaining marks allowed for the currently selected question
+        function getEffectiveMaxForCurrentQuestion() {
+            const currentQuestion = questionKeys[currentQuestionIndex];
+            const baseMax = QUESTIONS[currentQuestion];
+            const exclude = editingAnnotation && editingAnnotation.question === currentQuestion ? editingAnnotation : null;
+            const alreadyAssigned = getAssignedTotalForQuestion(currentQuestion, exclude);
+            return Math.max(0, baseMax - alreadyAssigned);
+        }
+
+        // Pages where a question already has marks (excluding an annotation if provided)
+        function getAwardedPagesForQuestion(question, excludeAnnotation) {
+            const pages = new Set();
+            for (const [cid, annots] of annotations.entries()) {
+                for (const a of annots) {
+                    if (a.question === question && a !== excludeAnnotation) {
+                        const match = String(cid).match(/^page-(\d+)$/);
+                        if (match) pages.add(parseInt(match[1], 10));
+                    }
+                }
+            }
+            return Array.from(pages).sort((a, b) => a - b);
+        }
+
+        // Reset marks to 0 (don't reset question)
+        function resetMarks() {
+            currentMarks = "";
+            updateMarksDisplay();
+            updateNumberPadState(getEffectiveMaxForCurrentQuestion());
+    updateActionButtonsState();
+        }
+
+        // Update number pad button states based on current input and remaining allowed marks
+        function updateNumberPadState(maxMarks) {
+            const buttons = document.querySelectorAll('.number-btn[data-value]');
+            const currentValue = parseFloat(currentMarks) || 0;
+            const hasHalf = currentMarks.endsWith('.5');
+            const currentQuestion = questionKeys[currentQuestionIndex];
+            const baseMax = QUESTIONS[currentQuestion];
+            const isMaxedOut = maxMarks <= 0;
+            const marksInputEl = document.getElementById('marksInput');
+            if (marksInputEl) {
+                if (isMaxedOut) {
+                    const exclude = editingAnnotation && editingAnnotation.question === currentQuestion ? editingAnnotation : null;
+                    const awardedTotal = getAssignedTotalForQuestion(currentQuestion, exclude);
+                    const pages = getAwardedPagesForQuestion(currentQuestion, exclude);
+                    marksInputEl.textContent = String(awardedTotal);
+                    if (pages.length > 0) {
+                        marksInputEl.setAttribute('title', `Awarded on pages: ${pages.join(', ')}`);
+                    } else {
+                        marksInputEl.removeAttribute('title');
+                    }
+                } else {
+                    marksInputEl.textContent = currentMarks;
+                    marksInputEl.removeAttribute('title');
+                }
+            }
+            
+            buttons.forEach(btn => {
+                const value = btn.getAttribute('data-value');
+                let shouldEnable = true;
+                
+                if (value === 'back' || value === 'clear') {
+                    shouldEnable = !isMaxedOut || value === 'clear';
+                } else if (hasHalf) {
+                    // If .5 is present, disable all other number buttons (including another .5)
+                    shouldEnable = false;
+                } else if (value === '.5') {
+                    // Enable .5 if current value + 0.5 <= maxMarks and current value is whole number
+                    shouldEnable = (currentValue + 0.5 <= maxMarks) && (currentValue % 1 === 0);
+                } else {
+                    // For digits 0-9
+                    const digit = parseInt(value);
+                    if (!isNaN(digit)) {
+                        if (isMaxedOut) {
+                            shouldEnable = false;
+                        } else if (currentMarks === "0") {
+                            shouldEnable = digit <= maxMarks;
+                        } else {
+                            const testValue = parseFloat(currentMarks + digit);
+                            shouldEnable = testValue <= maxMarks;
+                        }
+                    }
+                }
+                
+                btn.disabled = !shouldEnable;
+            });
+        }
+
+        // Append value to current marks
+        function appendToMarks(value) {
+            if (currentMarks === "0" && value !== ".5") {
+                currentMarks = value;
+            } else {
+                currentMarks += value;
+            }
+            
+            updateMarksDisplay();
+            updateNumberPadState(getEffectiveMaxForCurrentQuestion());
+    updateActionButtonsState();
+        }
+
+        // Remove last character
+        function backspace() {
+            if (currentMarks.endsWith('.5')) {
+                currentMarks = currentMarks.slice(0, -2);
+            } else if (currentMarks.length > 1) {
+                currentMarks = currentMarks.slice(0, -1);
+            } else {
+                currentMarks = "";
+            }
+            
+            updateMarksDisplay();
+            updateNumberPadState(getEffectiveMaxForCurrentQuestion());
+    updateActionButtonsState();
+        }
+
+        // Update marks display
+        function updateActionButtonsState() {
+    const okBtn = document.getElementById('okBtn');
+    const resetBtn = document.getElementById('resetBtn');
+    const isEmpty = currentMarks.trim() === '';
+    if (okBtn) {
+        okBtn.disabled = isEmpty;
+    }
+    if (resetBtn) {
+        resetBtn.disabled = isEmpty;
+    }
+}
+
+function updateMarksDisplay() {
+            const marksInput = document.getElementById('marksInput');
+            if (marksInput) {
+                marksInput.textContent = currentMarks;
+            }
+        }
+
+        // Handle OK button click
+        function handleOkClick() {
+            const currentQuestion = questionKeys[currentQuestionIndex];
+            const marksValue = currentMarks;
+            
+            // Validate marks
+            const numericValue = parseFloat(marksValue);
+            const effectiveMax = getEffectiveMaxForCurrentQuestion();
+            
+            if (isNaN(numericValue) || numericValue > effectiveMax || numericValue < 0) {
+                alert(`Invalid marks! Please enter a value between 0 and ${effectiveMax}`);
+                return;
+            }
+            
+            if (editingAnnotation) {
+                editingAnnotation.question = currentQuestion;
+                editingAnnotation.marks = marksValue;
+                editingAnnotation.text = `Q${currentQuestion}: ${marksValue}`;
+                const ctx = document.getElementById(editingAnnotation.canvasId).getContext('2d');
+                ctx.save();
+                const fs = editingAnnotation.fontSize || 18;
+                ctx.font = `bold ${Math.round(fs)}px Inter, Arial, sans-serif`;
+                const metrics = ctx.measureText(editingAnnotation.text);
+                editingAnnotation.width = metrics.width;
+                editingAnnotation.height = Math.ceil(fs * 1.2);
+                ctx.restore();
+                redrawCanvas(document.getElementById(editingAnnotation.canvasId));
+            } else {
+                // Create annotation object
+                const annotation = createAnnotation(currentQuestion, marksValue, clickPosition.x, clickPosition.y, currentCanvas.id);
+                
+                // Store annotation
+                if (!annotations.has(currentCanvas.id)) {
+                    annotations.set(currentCanvas.id, []);
+                }
+                annotations.get(currentCanvas.id).push(annotation);
+                
+                // Draw annotation on canvas
+                drawAnnotationObject(currentContext, annotation);
+            }
+            
+            hideModal();
+        }
+
+        // Create annotation object
+        function createAnnotation(question, marks, x, y, canvasId) {
+            const text = `Q${question}: ${marks}`;
+            const ctx = document.getElementById(canvasId).getContext('2d');
+            const fontSize = 18;
+            ctx.font = `bold ${fontSize}px Inter, Arial, sans-serif`;
+            const metrics = ctx.measureText(text);
+            return {
+                question: question,
+                marks: marks,
+                text: text,
+                x: x,
+                y: y,
+                width: metrics.width,
+                height: Math.ceil(fontSize * 1.2),
+                fontSize: fontSize,
+                canvasId: canvasId
+            };
+        }
+
+        // Draw annotation object on canvas
+        function drawAnnotationObject(ctx, annotation) {
+            ctx.save();
+            
+            // Set text properties
+            const fontSize = annotation.fontSize || 18;
+            ctx.font = `bold ${Math.round(fontSize)}px Inter, Arial, sans-serif`;
+            const metrics = ctx.measureText(annotation.text);
+            annotation.width = metrics.width;
+            annotation.height = Math.ceil(fontSize * 1.2);
+            
+            // Geometry for background and handle
+            const rectX = annotation.x - 5;
+            const rectY = annotation.y - annotation.height - 2;
+            const rectW = annotation.width + 10;
+            const rectH = annotation.height + 8;
+
+            // Draw background rectangle
+            ctx.fillStyle = 'rgba(255, 255, 255, 0.95)';
+            ctx.fillRect(rectX, rectY, rectW, rectH);
+            
+            // Draw border
+            ctx.strokeStyle = '#e53e3e';
+            ctx.lineWidth = 2;
+            ctx.strokeRect(rectX, rectY, rectW, rectH);
+            
+            // Draw text vertically centered within rect
+            ctx.fillStyle = '#e53e3e';
+            ctx.textBaseline = 'top';
+            const textTopPadding = Math.max(0, (rectH - fontSize) / 2);
+            const textY = rectY + textTopPadding;
+            ctx.fillText(annotation.text, annotation.x, textY);
+            
+            // Draw resize handle (bottom-right)
+            const handleSize = 8;
+            const handleX = rectX + rectW - handleSize;
+            const handleY = rectY + rectH - handleSize;
+            ctx.fillStyle = '#e53e3e';
+            ctx.fillRect(handleX, handleY, handleSize, handleSize);
+            
+            ctx.restore();
+        }
+
+        function isOnResizeHandle(annotation, x, y) {
+            const handleSize = 10;
+            const rectX = annotation.x - 5;
+            const rectY = annotation.y - annotation.height - 2;
+            const rectW = annotation.width + 10;
+            const rectH = annotation.height + 8;
+            const handleX = rectX + rectW - handleSize;
+            const handleY = rectY + rectH - handleSize;
+            return x >= handleX && x <= handleX + handleSize && y >= handleY && y <= handleY + handleSize;
+        }
+
+        
+// Save annotations to JSON file (omit redundant fields)
+document.getElementById('saveBtn').addEventListener('click', () => {
+    const exportData = {};
+    for (const [canvasId, annots] of annotations.entries()) {
+        exportData[canvasId] = annots.map(a => ({
+            question: a.question,
+            marks: a.marks,
+            x: a.x,
+            y: a.y,
+            fontSize: a.fontSize
+        }));
+    }
+    const dataStr = "data:text/json;charset=utf-8," + encodeURIComponent(JSON.stringify(exportData));
+    const dlAnchor = document.createElement('a');
+    dlAnchor.setAttribute("href", dataStr);
+    dlAnchor.setAttribute("download", "annotations.json");
+    dlAnchor.click();
+});
+
+// Load annotations from JSON file
+document.getElementById('loadBtn').addEventListener('click', () => {
+    document.getElementById('loadFile').click();
+});
+
+document.getElementById('loadFile').addEventListener('change', function(evt) {
+    const file = evt.target.files[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = (e) => {
+        try {
+            const loadedData = JSON.parse(e.target.result);
+            annotations.clear();
+            for (const [canvasId, annots] of Object.entries(loadedData)) {
+                const canvas = document.getElementById(canvasId);
+                const ctx = canvas ? canvas.getContext('2d') : null;
+                const rebuilt = (annots || []).map(a => {
+                    const question = a.question || (a.text ? String(a.text).split(':')[0].replace(/^Q/, '') : '');
+                    const marks = a.marks != null ? a.marks : (a.text ? String(a.text).split(':')[1].trim() : '');
+                    const fontSize = a.fontSize || 18;
+                    const text = `Q${question}: ${marks}`;
+                    let width = 0;
+                    let height = Math.ceil(fontSize * 1.2);
+                    if (ctx) {
+                        ctx.save();
+                        ctx.font = `bold ${Math.round(fontSize)}px Inter, Arial, sans-serif`;
+                        width = ctx.measureText(text).width;
+                        ctx.restore();
+                    }
+                    return {
+                        question: question,
+                        marks: marks,
+                        text: text,
+                        x: a.x,
+                        y: a.y,
+                        width: width,
+                        height: height,
+                        fontSize: fontSize,
+                        canvasId: canvasId
+                    };
+                });
+                annotations.set(canvasId, rebuilt);
+                if (canvas) redrawCanvas(canvas);
+            }
+        } catch (err) {
+            alert("Invalid JSON file");
+        }
+    };
+    reader.readAsText(file);
+});
+
+// Print as PDF (using browser's print dialog)
+document.getElementById('printBtn').addEventListener('click', () => {
+    window.print();
+});
+
+// Initialize the application when the page loads
+        window.addEventListener('load', init);
+    </script>
+</body>
+</html>
